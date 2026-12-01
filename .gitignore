@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+app/.cxx/
+local.properties
+*.iml
+.idea/
+.DS_Store
+**/.DS_Store
+*.apk
+third_party/
+tools/staging/
