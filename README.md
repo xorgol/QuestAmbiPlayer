@@ -12,6 +12,9 @@
 
 Developed by [**E-MUSE**](https://e-muse.it) — a native **OpenXR** 360° video player for **Meta Quest** (**Quest 2, Quest Pro, Quest 3, and Quest 3S**) with real-time, head-tracked **Ambisonics binaural spatial audio** powered by **Google Resonance Audio** and **AAudio**, plus a local **Operator Console Web UI** for preparing media, uploading over ADB, launching videos remotely, and controlling playback live.
 
+![E-MUSE AmbiPlayer 360 Operator Console](assets/screenshot-operator-console.png)
+*E-MUSE AmbiPlayer 360 Operator Console — live Quest playback control, 360° head-orientation compass, Quest media library, and Ambisonics preparation pipeline.*
+
 ---
 
 ## Features & Supported Formats
@@ -95,6 +98,9 @@ Switch between the three source tabs on the right panel:
 - **YouTube 360 URL:** Paste a YouTube 360° link to download high-resolution video + native 4-channel Ambisonics (`itag 338`) and auto-convert EAC projection to 2:1 Equirectangular.
 
 Click **Browse…** to pick local files directly from disk (no browser upload copy of multi-GB files), click **Inspect** to preview resolution, EAC detection, and audio channel layouts via `ffprobe`, optionally enter a custom **Output Name**, keep **Run `ambix_check.py`** checked, and click **Prepare & Upload**.
+
+![Separate 360° Video and Spatial Audio Preparation](assets/screenshot-separate-audio.png)
+*Pairing a separate 360° video with a 3rd-order AmbiX WAV mix, automatic 48 kHz normalization, `ambix_check.py` verification, and Quest upload.*
 
 #### 2. Manage Quest Library & Launch Remotely
 - Lists every video in `/sdcard/Movies/AmbiPlayer` with total pair size and `[AmbiX]` / `[No Audio]` badges.
@@ -250,7 +256,7 @@ This analyses the first `30` seconds in `5`-second windows and prints:
 
 ```text
 QuestAmbiPlayer/
-├── assets/                        # Official E-MUSE SVG brand logos & mark
+├── assets/                        # Official E-MUSE SVG brand logos, mark & README screenshots
 ├── install_app.sh                 # ADB installer & /sdcard/Movies/AmbiPlayer setup
 ├── launch_ui.sh                   # Starts the local Operator Console web UI
 ├── setup_deps.sh                  # Clones Resonance Audio, Eigen 3.4.0, and PFFFT
