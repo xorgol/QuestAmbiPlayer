@@ -49,6 +49,9 @@ public:
 
     void setVideoLayerVisibility(LayerVisibility visibility) { videoVisibility_ = visibility; }
 
+    /** Queues a yaw recenter on the next rendered XR frame. */
+    void requestRecenter() { recenterRequested_ = true; }
+
     /** One XR frame: wait/begin/end, input sync, head pose publish. */
     InputEvents renderFrame(SharedHeadPose& headPose);
 
@@ -86,6 +89,7 @@ private:
     // Scene orientation (yaw only) set by recentring; picture and sound share it
     Quat sceneYaw_;
     Quat lastHead_;
+    bool recenterRequested_ = false;
 
     // Input
     XrActionSet actionSet_ = XR_NULL_HANDLE;

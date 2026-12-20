@@ -51,6 +51,9 @@ public:
     /** Duration of the sidecar, 0 without one. */
     int64_t durationUs() const;
 
+    /** True when an AmbiX sidecar is actively decoded. */
+    bool hasAmbisonics() const { return hasAmbisonics_; }
+
 private:
     class RingBuffer;
 

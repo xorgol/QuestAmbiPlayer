@@ -16,8 +16,13 @@ class PlayerActivity : NativeActivity() {
     @Suppress("unused")
     fun getAudioPath(): String = intent?.getStringExtra(EXTRA_AUDIO_PATH).orEmpty()
 
+    /** Called from native code. "paused" starts cued; anything else auto-plays. */
+    @Suppress("unused")
+    fun getStartMode(): String = intent?.getStringExtra(EXTRA_START_MODE).orEmpty()
+
     companion object {
         const val EXTRA_VIDEO_PATH = "video_path"
         const val EXTRA_AUDIO_PATH = "audio_path"
+        const val EXTRA_START_MODE = "start_mode"
     }
 }

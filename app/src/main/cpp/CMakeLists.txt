@@ -25,7 +25,8 @@ add_library(ambiplayer SHARED
         VideoPlayer.cpp
         VideoBlitter.cpp
         AudioEngine.cpp
-        WavReader.cpp)
+        WavReader.cpp
+        RemoteControl.cpp)
 
 target_include_directories(ambiplayer PRIVATE
         ${RESONANCE_ROOT}

@@ -18,9 +18,11 @@ readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly DEFAULT_STAGING_DIR="${SCRIPT_DIR}/staging"
 readonly SIDECAR_SUFFIX=".ambix.wav"
 
-# Audio codecs
+# Audio codecs and target sample rate (Quest AAudio + Resonance Audio)
 readonly CODEC_AMBIX_PASSTHROUGH="pcm_s24le"
 readonly CODEC_TBE_DECODE="pcm_f32le"
+readonly TARGET_AUDIO_SAMPLE_RATE=48000
+readonly AMBIX_CHECK_SCRIPT="${SCRIPT_DIR}/ambix_check.py"
 
 # Audio channel constants
 readonly CHANNELS_FUMA_1ST_ORDER=4
@@ -145,8 +147,12 @@ Options:
                               - eac:   force convert EAC cubemap -> 2:1 Equirectangular
                               - erp:   force equirectangular pass-through (no re-encode)
   --eac                       Shorthand for --projection eac
+  --audio <AUDIO_FILE>        Separate spatial audio file to pair with the video
+                              (.wav, .rf64, .w64, .flac, .ogg, .opus, .m4a, etc.)
+  --name <OUTPUT_NAME>        Custom output base name on the Quest headset
   --track <N>                 0-based audio track index to use for AmbiX
   --fuma                      Convert 1st-order FuMa to AmbiX (WYZX + 3dB W gain)
+  --check                     Run ambix_check.py on the generated sidecar
   --no-push                   Only prepare local staging files; skip adb upload
   --serial <SERIAL>           Target specific ADB device serial
   --staging-dir <DIR>         Custom staging output directory
@@ -156,14 +162,17 @@ Examples:
   # Local AmbiX 360 video (copies video stream, extracts AmbiX sidecar, pushes to Quest):
   ./prepare_video.sh my_concert_360.mp4
 
+  # Separate video + separate AmbiX audio file with custom output name:
+  ./prepare_video.sh --audio mix_3o.wav --name Concert_360 video_only.mp4
+
   # Local FB360 TBE video (converts 8ch/10ch TBE to 2nd-order AmbiX):
   ./prepare_video.sh orchestra_tbe_360.mp4
 
   # YouTube 360 video with spatial audio (downloads 4K + 4ch ambisonics, converts EAC):
   ./prepare_video.sh https://www.youtube.com/watch?v=jVC_oIjJetI
 
-  # Process without pushing to headset:
-  ./prepare_video.sh --no-push sample_360.mp4
+  # Process locally with verification check (no push):
+  ./prepare_video.sh --no-push --check sample_360.mp4
 EOF
 }
 
@@ -173,8 +182,11 @@ EOF
 
 format="auto"
 projection="auto"
+separate_audio=""
+output_name=""
 audio_track=""
 convert_fuma=0
+run_check=0
 push_to_device=1
 serial=""
 staging_dir="$DEFAULT_STAGING_DIR"
@@ -193,12 +205,24 @@ while [[ $# -gt 1 ]]; do
       projection="eac"
       shift
       ;;
+    --audio)
+      separate_audio="$2"
+      shift 2
+      ;;
+    --name)
+      output_name="$2"
+      shift 2
+      ;;
     --track)
       audio_track="$2"
       shift 2
       ;;
     --fuma)
       convert_fuma=1
+      shift
+      ;;
+    --check)
+      run_check=1
       shift
       ;;
     --no-push)
@@ -308,7 +332,35 @@ readonly input_filename="$(basename "$input_path")"
 readonly input_stem="${input_filename%.*}"
 readonly input_ext="$(echo "${input_filename##*.}" | tr '[:upper:]' '[:lower:]')"
 
-readonly sidecar_path="${staging_dir}/${input_stem}${SIDECAR_SUFFIX}"
+# Sanitize optional custom output base name (strips directory prefix and special chars)
+if [[ -n "$output_name" ]]; then
+  output_name_base="$(basename "$output_name")"
+  output_name_base="${output_name_base%.*}"
+  output_stem="$(echo "$output_name_base" | sed 's/[^A-Za-z0-9._-]/_/g')"
+  if [[ -z "$output_stem" ]]; then
+    echo "Error: Invalid --name value: $output_name" >&2
+    exit 1
+  fi
+else
+  output_stem="$input_stem"
+fi
+readonly output_stem
+
+# Resolve optional separate audio file; default to probing embedded audio in the video
+if [[ -n "$separate_audio" ]]; then
+  if [[ ! -f "$separate_audio" ]]; then
+    echo "Error: Audio file does not exist: $separate_audio" >&2
+    exit 1
+  fi
+  readonly audio_input_path="$(cd "$(dirname "$separate_audio")" && pwd)/$(basename "$separate_audio")"
+  readonly audio_input_filename="$(basename "$audio_input_path")"
+  echo "Using separate audio source: $audio_input_filename"
+else
+  readonly audio_input_path="$input_path"
+  readonly audio_input_filename="$input_filename"
+fi
+
+readonly sidecar_path="${staging_dir}/${output_stem}${SIDECAR_SUFFIX}"
 
 # ==============================================================================
 # Audio Track Inspection & Extraction
@@ -317,7 +369,7 @@ readonly sidecar_path="${staging_dir}/${input_stem}${SIDECAR_SUFFIX}"
 # Helper to check peak audio volume in dB for silence detection
 get_audio_peak_db() {
   local track_index="$1"
-  "$FFMPEG_BIN" -hide_banner -i "$input_path" -map "0:a:${track_index}" -af volumedetect -f null - 2>&1 \
+  "$FFMPEG_BIN" -hide_banner -i "$audio_input_path" -map "0:a:${track_index}" -af volumedetect -f null - 2>&1 \
     | sed -n 's/.*max_volume: \(-*[0-9.]*\) dB.*/\1/p'
 }
 
@@ -337,11 +389,16 @@ is_track_silent() {
   return 1
 }
 
-echo "Probing audio streams in $input_filename..."
-audio_channels_raw="$("$FFPROBE_BIN" -v error -select_streams a -show_entries stream=channels -of csv=p=0 "$input_path" || true)"
+echo "Probing audio streams in $audio_input_filename..."
+audio_channels_raw="$("$FFPROBE_BIN" -v error -select_streams a -show_entries stream=channels -of csv=p=0 "$audio_input_path" || true)"
 
 has_sidecar_already=0
 if [[ -z "$audio_channels_raw" ]]; then
+  if [[ -n "$separate_audio" ]]; then
+    echo "Error: No audio streams found in separate audio file: $audio_input_filename" >&2
+    exit 1
+  fi
+
   existing_local_sidecar="${input_path%.*}${SIDECAR_SUFFIX}"
   existing_staging_sidecar="${staging_dir}/${input_stem}${SIDECAR_SUFFIX}"
 
@@ -353,6 +410,9 @@ if [[ -z "$audio_channels_raw" ]]; then
     has_sidecar_already=1
   elif [[ -f "$existing_staging_sidecar" ]]; then
     echo "Notice: Using existing sidecar found in staging: $existing_staging_sidecar"
+    if [[ "$existing_staging_sidecar" != "$sidecar_path" ]]; then
+      cp -f "$existing_staging_sidecar" "$sidecar_path"
+    fi
     has_sidecar_already=1
   else
     echo "Error: No audio streams found in $input_filename and no sidecar ($SIDECAR_SUFFIX) found." >&2
@@ -452,10 +512,23 @@ case "$layout" in
     ;;
 esac
 
-# Generate AmbiX sidecar WAV file
-echo "Extracting spatial audio sidecar to: $sidecar_path"
-"$FFMPEG_BIN" -hide_banner -loglevel error -y -i "$input_path" "${extract_audio_args[@]}" -rf64 auto "$sidecar_path"
+# Generate AmbiX sidecar WAV file normalized to 48 kHz (temp file prevents in-place truncation)
+readonly sidecar_tmp_path="${sidecar_path}.tmp.wav"
+echo "Extracting spatial audio sidecar (${TARGET_AUDIO_SAMPLE_RATE} Hz) to: $sidecar_path"
+"$FFMPEG_BIN" -hide_banner -loglevel error -y -i "$audio_input_path" "${extract_audio_args[@]}" -ar "$TARGET_AUDIO_SAMPLE_RATE" -rf64 auto "$sidecar_tmp_path"
+mv -f "$sidecar_tmp_path" "$sidecar_path"
 echo "Sidecar generated successfully."
+fi
+
+# Optional spatial audio quality verification
+if (( run_check )); then
+  if command -v python3 >/dev/null 2>&1 && [[ -f "$AMBIX_CHECK_SCRIPT" ]]; then
+    echo ""
+    echo "Running spatial audio check (ambix_check.py)..."
+    python3 "$AMBIX_CHECK_SCRIPT" "$sidecar_path" 30 5 || echo "Warning: ambix_check.py reported an error." >&2
+  else
+    echo "Warning: --check requested, but python3 or ambix_check.py was not found." >&2
+  fi
 fi
 
 # ==============================================================================
@@ -488,7 +561,7 @@ if (( needs_eac_conversion )) || [[ "$input_ext" != "$EXT_MKV" ]]; then
 else
   readonly video_out_ext="$EXT_MKV"
 fi
-readonly video_out_path="${staging_dir}/${input_stem}.${video_out_ext}"
+readonly video_out_path="${staging_dir}/${output_stem}.${video_out_ext}"
 readonly video_tmp_path="${video_out_path}.tmp.${video_out_ext}"
 
 if (( needs_eac_conversion )); then

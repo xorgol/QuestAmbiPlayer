@@ -11,3 +11,5 @@ local.properties
 *.apk
 third_party/
 tools/staging/
+__pycache__/
+*.pyc

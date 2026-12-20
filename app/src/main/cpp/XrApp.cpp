@@ -357,10 +357,13 @@ InputEvents XrApp::renderFrame(SharedHeadPose& headPose) {
         headPose.store(multiply(conjugate(sceneYaw_), lastHead_));
     }
 
-    // Input only while focused
+    // Input only while focused; remote recenter works regardless of controller focus
     InputEvents input;
     if (sessionState_ == XR_SESSION_STATE_FOCUSED) input = pollInput();
-    if (input.recenter) recenter(lastHead_);
+    if (input.recenter || recenterRequested_) {
+        recenter(lastHead_);
+        recenterRequested_ = false;
+    }
 
     // Latest decoded frame into the swapchain
     updateVideoImage();

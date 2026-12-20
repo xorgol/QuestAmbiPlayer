@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AmbiPlayer 360 · Operator Console</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">360°</div>
+      <div>
+        <h1>AmbiPlayer 360</h1>
+        <p class="subtitle">Operator &amp; Ambisonics Preparation Console</p>
+      </div>
+    </div>
+
+    <div class="device-controls">
+      <select id="deviceSelect" aria-label="Connected Quest headset"></select>
+      <span id="batteryBadge" class="badge badge-muted hidden">—%</span>
+      <span id="transportBadge" class="badge badge-muted hidden">USB</span>
+      <button id="refreshDevicesBtn" class="btn btn-secondary" type="button">Refresh</button>
+      <button id="launchMenuBtn" class="btn btn-secondary" type="button">Launch App</button>
+      <button id="wirelessBtn" class="btn btn-secondary" type="button">Wi-Fi ADB</button>
+      <button id="installApkBtn" class="btn btn-secondary" type="button">Install APK</button>
+      <button id="forceStopBtn" class="btn btn-danger-outline" type="button">Force Stop</button>
+    </div>
+  </header>
+
+  <div id="toastBanner" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <main class="workspace">
+    <!-- Left Column: Remote Operator Control & Quest Library -->
+    <section class="column">
+      <div class="card">
+        <div class="card-header">
+          <h2>Live Playback Control</h2>
+          <span id="playerStatePill" class="pill pill-idle">Idle</span>
+        </div>
+
+        <div class="now-playing-row">
+          <div class="now-playing-meta">
+            <div class="now-playing-title-row">
+              <span id="nowPlayingVideo" class="now-playing-title">No active playback</span>
+              <span id="nowPlayingAmbiBadge" class="badge badge-accent hidden">AmbiX</span>
+            </div>
+            <div class="timecode-row">
+              <span id="currentTime">00:00</span>
+              <span class="time-sep">/</span>
+              <span id="totalTime">00:00</span>
+            </div>
+          </div>
+
+          <div class="compass-box" title="Live head orientation">
+            <svg viewBox="0 0 84 84" class="compass-svg" aria-label="Head orientation compass">
+              <circle cx="42" cy="42" r="36" class="compass-ring" />
+              <text x="42" y="15" text-anchor="middle" class="compass-label">F</text>
+              <text x="42" y="75" text-anchor="middle" class="compass-label">B</text>
+              <text x="11" y="45" text-anchor="middle" class="compass-label">L</text>
+              <text x="73" y="45" text-anchor="middle" class="compass-label">R</text>
+              <g id="compassNeedle" transform="rotate(0 42 42)">
+                <polygon points="42,18 36,44 42,38 48,44" class="compass-pointer" />
+                <circle cx="42" cy="42" r="3.5" class="compass-center" />
+              </g>
+            </svg>
+            <div class="euler-readout">
+              <span>Y <strong id="yawVal">0°</strong></span>
+              <span>P <strong id="pitchVal">0°</strong></span>
+              <span>R <strong id="rollVal">0°</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-wrap">
+          <input id="seekSlider" type="range" min="0" max="1000" value="0" disabled aria-label="Playback position">
+        </div>
+
+        <div class="transport-bar">
+          <button id="seekBackBtn" class="btn btn-secondary" type="button" disabled>−10s</button>
+          <button id="playPauseBtn" class="btn btn-primary btn-wide" type="button" disabled>Play / Pause</button>
+          <button id="seekFwdBtn" class="btn btn-secondary" type="button" disabled>+10s</button>
+          <button id="recenterBtn" class="btn btn-secondary" type="button" disabled>Recenter</button>
+          <button id="exitPlayerBtn" class="btn btn-danger-outline" type="button" disabled>Exit to Menu</button>
+        </div>
+      </div>
+
+      <div class="card card-grow">
+        <div class="card-header">
+          <div>
+            <h2>Quest Media Library</h2>
+            <p class="card-subtitle">/sdcard/Movies/AmbiPlayer</p>
+          </div>
+          <button id="refreshMediaBtn" class="btn btn-secondary btn-sm" type="button">Reload</button>
+        </div>
+
+        <div id="mediaList" class="media-list">
+          <div class="empty-state">Connect a Quest headset to view installed videos.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Media Preparation & Upload -->
+    <section class="column">
+      <div class="card card-grow">
+        <div class="card-header">
+          <div>
+            <h2>Prepare &amp; Upload 360° Media</h2>
+            <p class="card-subtitle">Convert spatial audio, fix YouTube EAC projection, and push to Quest</p>
+          </div>
+          <span id="jobStatePill" class="pill pill-idle">Ready</span>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Source mode">
+          <button class="tab active" type="button" role="tab" data-mode="embedded" aria-selected="true">
+            Video + Embedded Audio
+          </button>
+          <button class="tab" type="button" role="tab" data-mode="separate" aria-selected="false">
+            Separate Video + Audio
+          </button>
+          <button class="tab" type="button" role="tab" data-mode="youtube" aria-selected="false">
+            YouTube 360 URL
+          </button>
+        </div>
+
+        <form id="prepareForm" class="prep-form">
+          <div class="field-group">
+            <label id="videoInputLabel" for="videoInput">360° Video File</label>
+            <div class="input-row">
+              <input id="videoInput" type="text" placeholder="/path/to/concert_360.mp4" autocomplete="off">
+              <button id="browseVideoBtn" class="btn btn-secondary" type="button">Browse…</button>
+              <button id="probeVideoBtn" class="btn btn-secondary" type="button">Inspect</button>
+            </div>
+            <div id="videoProbeInfo" class="probe-box hidden"></div>
+          </div>
+
+          <div id="separateAudioGroup" class="field-group hidden">
+            <label for="audioInput">Separate Spatial Audio File</label>
+            <div class="input-row">
+              <input id="audioInput" type="text" placeholder="/path/to/mix_ambix.wav" autocomplete="off">
+              <button id="browseAudioBtn" class="btn btn-secondary" type="button">Browse…</button>
+              <button id="probeAudioBtn" class="btn btn-secondary" type="button">Inspect</button>
+            </div>
+            <div id="audioProbeInfo" class="probe-box hidden"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label for="outputNameInput">Output Name on Quest <span class="optional">(optional)</span></label>
+              <input id="outputNameInput" type="text" placeholder="e.g. Concert_Hall_360" autocomplete="off">
+            </div>
+
+            <div class="field-group">
+              <label for="audioFormatSelect">Spatial Audio Format</label>
+              <select id="audioFormatSelect">
+                <option value="auto">Auto-detect (AmbiX / FB360 TBE)</option>
+                <option value="ambix">AmbiX (ACN / SN3D)</option>
+                <option value="tbe">FB360 / Two Big Ears (TBE → 2nd order)</option>
+                <option value="fuma">FuMa 1st-order (WXYZ → AmbiX)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="projectionSelect">Video Projection</label>
+              <select id="projectionSelect">
+                <option value="auto">Auto (convert 16:9 EAC → 2:1 ERP)</option>
+                <option value="eac">Force EAC Cubemap → 2:1 Equirectangular</option>
+                <option value="erp">Pass-through Equirectangular (no re-encode)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="trackIndexInput">Audio Track Index <span class="optional">(optional)</span></label>
+              <input id="trackIndexInput" type="number" min="0" step="1" placeholder="Auto">
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <label class="checkbox-label">
+              <input id="runCheckCheckbox" type="checkbox" checked>
+              Run <code>ambix_check.py</code> verification
+            </label>
+            <label class="checkbox-label">
+              <input id="pushCheckbox" type="checkbox" checked>
+              Upload to selected Quest after processing
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button id="startPrepareBtn" class="btn btn-primary btn-wide" type="submit">Prepare &amp; Upload</button>
+            <button id="cancelPrepareBtn" class="btn btn-danger-outline" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+
+        <div class="console-section">
+          <div class="console-header">
+            <span>Processing Log</span>
+            <button id="clearLogBtn" class="btn btn-secondary btn-sm" type="button">Clear</button>
+          </div>
+          <pre id="jobLog" class="log-console">Ready to process 360° videos and Ambisonics sidecars.</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

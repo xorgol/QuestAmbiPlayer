@@ -13,8 +13,8 @@ android {
         minSdk = 29
         // Quest sideloading: targetSdk 32 keeps READ_EXTERNAL_STORAGE covering .wav sidecars.
         targetSdk = 32
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
 
         ndk {
             abiFilters += "arm64-v8a"
