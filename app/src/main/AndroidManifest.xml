@@ -22,7 +22,9 @@
     </queries>
 
     <application
-        android:label="AmbiPlayer 360"
+        android:label="E-MUSE AmbiPlayer 360"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:requestLegacyExternalStorage="true"
         android:hasCode="true">
 

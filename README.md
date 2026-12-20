@@ -1,6 +1,16 @@
-# QuestAmbiPlayer (`AmbiPlayer 360`)
+<p align="left">
+  <a href="https://e-muse.it">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/emuse-logo-white.svg">
+      <source media="(prefers-color-scheme: light)" srcset="assets/emuse-logo-black.svg">
+      <img alt="E-MUSE" src="assets/emuse-logo-black.svg" height="40">
+    </picture>
+  </a>
+</p>
 
-A native **OpenXR** 360° video player for **Meta Quest** (**Quest 2, Quest Pro, Quest 3, and Quest 3S**) with real-time, head-tracked **Ambisonics binaural spatial audio** powered by **Google Resonance Audio** and **AAudio**, plus a local **Operator Console Web UI** for preparing media, uploading over ADB, launching videos remotely, and controlling playback live.
+# QuestAmbiPlayer (`E-MUSE AmbiPlayer 360`)
+
+Developed by [**E-MUSE**](https://e-muse.it) — a native **OpenXR** 360° video player for **Meta Quest** (**Quest 2, Quest Pro, Quest 3, and Quest 3S**) with real-time, head-tracked **Ambisonics binaural spatial audio** powered by **Google Resonance Audio** and **AAudio**, plus a local **Operator Console Web UI** for preparing media, uploading over ADB, launching videos remotely, and controlling playback live.
 
 ---
 
@@ -64,7 +74,7 @@ You need **`adb`** (Android Debug Bridge), **`ffmpeg` / `ffprobe`**, and **`pyth
    ./install_app.sh
    ```
    This checks ADB authorization, installs `AmbiPlayer.apk` onto the headset, and creates `/sdcard/Movies/AmbiPlayer`.
-4. **First launch permission:** In your headset, open **App Library**, filter the top-right dropdown by **Unknown Sources**, and launch **AmbiPlayer 360**. Grant storage permission when prompted so the app can read `/sdcard/Movies/AmbiPlayer`.
+4. **First launch permission:** In your headset, open **App Library**, filter the top-right dropdown by **Unknown Sources**, and launch **E-MUSE AmbiPlayer 360**. Grant storage permission when prompted so the app can read `/sdcard/Movies/AmbiPlayer`.
 
 ---
 
@@ -193,7 +203,7 @@ This analyses the first `30` seconds in `5`-second windows and prints:
 
 ### Step 7 — Play & Navigate in VR
 
-1. Put on your Quest and open **App Library → Unknown Sources → AmbiPlayer 360** (or launch directly from the Operator Console).
+1. Put on your Quest and open **App Library → Unknown Sources → E-MUSE AmbiPlayer 360** (or launch directly from the Operator Console).
 2. In the 2D panel list, files paired with a `.ambix.wav` sidecar show `[AmbiX]` (videos without a sidecar still play silently and show `[no ambisonics]`).
 3. Click any entry with your controller trigger to enter immersive OpenXR playback.
 
@@ -240,6 +250,7 @@ This analyses the first `30` seconds in `5`-second windows and prints:
 
 ```text
 QuestAmbiPlayer/
+├── assets/                        # Official E-MUSE SVG brand logos & mark
 ├── install_app.sh                 # ADB installer & /sdcard/Movies/AmbiPlayer setup
 ├── launch_ui.sh                   # Starts the local Operator Console web UI
 ├── setup_deps.sh                  # Clones Resonance Audio, Eigen 3.4.0, and PFFFT
@@ -249,8 +260,9 @@ QuestAmbiPlayer/
 │   ├── build.gradle.kts           # Android / NDK 27 / OpenXR prefab build config
 │   └── src/main/
 │       ├── AndroidManifest.xml    # 2D launcher + isolated `:xr` PlayerActivity
+│       ├── res/drawable/          # E-MUSE VectorDrawable launcher icon & header mark
 │       ├── java/com/quest360/ambiplayer/
-│       │   ├── FileListActivity.kt   # 2D media browser & permission prompt
+│       │   ├── FileListActivity.kt   # Branded 2D media browser & permission prompt
 │       │   └── PlayerActivity.kt     # NativeActivity subclass passing video/audio/start_mode
 │       └── cpp/
 │           ├── CMakeLists.txt        # Builds libambiplayer.so + ResonanceAudioStatic
@@ -295,4 +307,5 @@ QuestAmbiPlayer/
 
 ## License & Acknowledgments
 
+Developed for and branded by [**E-MUSE**](https://e-muse.it).
 This project is licensed under the **GNU General Public License v3.0** — see [`LICENSE`](LICENSE) for full terms and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for third-party licenses and attributions.

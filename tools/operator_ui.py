@@ -64,6 +64,9 @@ MAX_REQUEST_BYTES = 1 * 1024 * 1024
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
 UI_DIR = SCRIPT_DIR / "ui"
+ASSETS_DIR = PROJECT_ROOT / "assets"
+ASSETS_PREFIX = "/assets/"
+UTF8_MIME_TYPES = {"application/javascript", "image/svg+xml"}
 PREPARE_SCRIPT = SCRIPT_DIR / "prepare_video.sh"
 DEFAULT_APK_PATH = PROJECT_ROOT / "AmbiPlayer.apk"
 FALLBACK_APK_PATH = PROJECT_ROOT / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
@@ -886,16 +889,29 @@ def make_handler(ctx: OperatorContext) -> type[BaseHTTPRequestHandler]:
                 raise ValueError("Expected JSON object")
             return parsed
 
-        def _serve_static(self, rel_path: str) -> None:
-            target = (UI_DIR / rel_path.lstrip("/")).resolve()
-            if not str(target).startswith(str(UI_DIR.resolve())) or not target.is_file():
+        def _serve_static(self, base_dir: Path, rel_path: str) -> None:
+            resolved_base = base_dir.resolve()
+            target = (resolved_base / rel_path.lstrip("/")).resolve()
+            try:
+                target.relative_to(resolved_base)
+            except ValueError:
+                self._send_error_json("Not found", HTTPStatus.NOT_FOUND)
+                return
+
+            if not target.is_file():
                 self._send_error_json("Not found", HTTPStatus.NOT_FOUND)
                 return
 
             content_type, _ = mimetypes.guess_type(str(target))
+            mime = content_type or "application/octet-stream"
+            if mime.startswith("text/") or mime in UTF8_MIME_TYPES:
+                header_type = f"{mime}; charset=utf-8"
+            else:
+                header_type = mime
+
             body = target.read_bytes()
             self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", f"{content_type or 'application/octet-stream'}; charset=utf-8")
+            self.send_header("Content-Type", header_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
@@ -908,10 +924,13 @@ def make_handler(ctx: OperatorContext) -> type[BaseHTTPRequestHandler]:
 
             try:
                 if path in ("/", "/index.html"):
-                    self._serve_static("index.html")
+                    self._serve_static(UI_DIR, "index.html")
                     return
                 if path in ("/styles.css", "/app.js"):
-                    self._serve_static(path.lstrip("/"))
+                    self._serve_static(UI_DIR, path.lstrip("/"))
+                    return
+                if path.startswith(ASSETS_PREFIX):
+                    self._serve_static(ASSETS_DIR, path[len(ASSETS_PREFIX):])
                     return
 
                 if path == "/api/devices":

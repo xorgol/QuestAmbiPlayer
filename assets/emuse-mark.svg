@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Livello_2" data-name="Livello 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 116.67">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #fff;
+      }
+    </style>
+  </defs>
+  <g id="Livello_2-2" data-name="Livello 2">
+    <g id="e-muse">
+      <path class="cls-1" d="M5,116.67c-2.76,0-5-2.24-5-5V5C0,2.24,2.24,0,5,0h160c2.76,0,5,2.24,5,5v106.67c0,2.76-2.24,5-5,5H5Z"/>
+      <path d="M5,5v106.67h160V5H5ZM160.35,10.1v45.79h-74.78L17.16,10.1h143.2,0ZM82.6,106.57H9.73V11.15l72.87,48.76v46.65h0Z"/>
+    </g>
+  </g>
+</svg>
